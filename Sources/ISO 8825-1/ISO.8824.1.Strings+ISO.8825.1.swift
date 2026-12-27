@@ -94,6 +94,38 @@ extension ISO.`8824`.`1`.PrintableString: ISO.`8825`.`1`.DER.ImplicitlyTaggable,
     }
 }
 
+extension ISO.`8824`.`1`.NumericString: ISO.`8825`.`1`.DER.ImplicitlyTaggable, ISO.`8825`.`1`.BER.ImplicitlyTaggable {
+    @inlinable
+    public init(
+        derEncoded node: ISO.`8825`.`1`.Node,
+        withIdentifier identifier: ISO.`8824`.`1`.Identifier
+    ) throws(ISO.`8824`.`1`.Error) {
+
+        self = try Self(
+            contentBytes: ISO.`8824`.`1`.OctetString(derEncoded: node, withIdentifier: identifier).bytes
+        )
+    }
+
+    @inlinable
+    public init(
+        berEncoded node: ISO.`8825`.`1`.Node,
+        withIdentifier identifier: ISO.`8824`.`1`.Identifier
+    ) throws(ISO.`8824`.`1`.Error) {
+        self = try Self(
+            contentBytes: ISO.`8824`.`1`.OctetString(berEncoded: node, withIdentifier: identifier).bytes
+        )
+    }
+
+    @inlinable
+    public func serialize(
+        into coder: inout ISO.`8825`.`1`.DER.Serializer,
+        withIdentifier identifier: ISO.`8824`.`1`.Identifier
+    ) throws(ISO.`8824`.`1`.Error) {
+        let octet = ISO.`8824`.`1`.OctetString(contentBytes: self.bytes)
+        try octet.serialize(into: &coder, withIdentifier: identifier)
+    }
+}
+
 extension ISO.`8824`.`1`.VisibleString: ISO.`8825`.`1`.DER.ImplicitlyTaggable, ISO.`8825`.`1`.BER.ImplicitlyTaggable {
     @inlinable
     public init(

@@ -250,3 +250,32 @@ extension `ISO.8824.1.BMPString Tests`.Test {
         }
     }
 }
+
+enum `ISO.8824.1.NumericString Tests` {}
+
+extension `ISO.8824.1.NumericString Tests` {
+    @Suite
+    struct Test {}
+}
+
+extension `ISO.8824.1.NumericString Tests`.Test {
+    @Test
+    func `encodes to the DER byte vector`() throws {
+        var serializer = ISO.`8825`.`1`.DER.Serializer()
+        try serializer.serialize(try ISO.`8824`.`1`.NumericString("42"))
+        #expect(serializer.serializedBytes == [18, 2, 0x34, 0x32])
+    }
+
+    @Test
+    func `is read back from its DER bytes`() throws {
+        let string = try ISO.`8824`.`1`.NumericString(derEncoded: [0x12, 2, 0x34, 0x32])
+        #expect(String(string) == "42")
+    }
+
+    @Test
+    func `rejects a letter on the DER parse leg`() {
+        #expect(throws: ISO.`8824`.`1`.Error.self) {
+            try ISO.`8824`.`1`.NumericString(derEncoded: [0x12, 1, 0x41])
+        }
+    }
+}
