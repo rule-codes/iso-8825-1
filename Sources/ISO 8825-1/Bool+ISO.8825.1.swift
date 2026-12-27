@@ -16,11 +16,11 @@ extension Bool: ISO.`8825`.`1`.DER.ImplicitlyTaggable, ISO.`8825`.`1`.BER.Implic
             throw ISO.`8824`.`1`.Error.unexpectedFieldType(node.identifier)
         }
 
-        guard case .primitive(let bytes) = node.content, bytes.count == 1 else {
+        guard case .primitive(let bytes) = node.content, bytes.count == 1, let byte = bytes.first else {
             throw ISO.`8824`.`1`.Error.invalidASN1Object(reason: "Invalid content for ASN1Bool")
         }
 
-        switch bytes[bytes.startIndex] {
+        switch byte {
         case 0:
 
             self = false
@@ -29,7 +29,7 @@ extension Bool: ISO.`8825`.`1`.DER.ImplicitlyTaggable, ISO.`8825`.`1`.BER.Implic
 
             self = true
 
-        case let byte:
+        default:
 
             throw ISO.`8824`.`1`.Error.invalidASN1Object(reason: "Invalid byte for ASN1Bool: \(byte)")
         }
@@ -44,11 +44,11 @@ extension Bool: ISO.`8825`.`1`.DER.ImplicitlyTaggable, ISO.`8825`.`1`.BER.Implic
             throw ISO.`8824`.`1`.Error.unexpectedFieldType(node.identifier)
         }
 
-        guard case .primitive(let bytes) = node.content, bytes.count == 1 else {
+        guard case .primitive(let bytes) = node.content, bytes.count == 1, let byte = bytes.first else {
             throw ISO.`8824`.`1`.Error.invalidASN1Object(reason: "Invalid content for ASN1Bool")
         }
 
-        switch bytes[bytes.startIndex] {
+        switch byte {
         case 0:
 
             self = false

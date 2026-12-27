@@ -23,8 +23,8 @@ extension ISO.`8824`.`1`.Identifier {
     }
 
     @inlinable
-    package init(shortIdentifier: UInt8) {
-        precondition(shortIdentifier & 0x1F != 0x1F)
+    package init?(shortIdentifier: UInt8) {
+        guard shortIdentifier & 0x1F != 0x1F else { return nil }
         self.init(
             tagWithNumber: UInt(shortIdentifier & 0x1f),
             tagClass: ISO.`8824`.`1`.Identifier.Class(topByteInWireFormat: shortIdentifier)
@@ -55,16 +55,16 @@ extension ISO.`8824`.`1`.Identifier.Class {
     package var _topByteFlags: UInt8 {
         switch self {
         case .universal:
-            return 0x00
+            0x00
 
         case .application:
-            return 0x01 << 6
+            0x01 << 6
 
         case .contextSpecific:
-            return 0x02 << 6
+            0x02 << 6
 
         case .private:
-            return 0x03 << 6
+            0x03 << 6
         }
     }
 }

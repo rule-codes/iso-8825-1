@@ -98,9 +98,9 @@ extension ISO.`8825`.`1`.DER {
         identifier: ISO.`8824`.`1`.Identifier,
         rootNode: ISO.`8825`.`1`.Node
     ) throws(T.ASN1Failure) -> [T] {
-        try T.ASN1Failure.encoding { () throws(ISO.`8824`.`1`.Error) in try self.lazySet(of: type, identifier: identifier, rootNode: rootNode) }
-            .map { (element: Result<T, T.ASN1Failure>) throws(T.ASN1Failure) -> T in
-                try element.get()
+        try T.ASN1Failure.encoding { () throws(ISO.`8824`.`1`.Error) in try self._members(ofSet: rootNode, identifier: identifier) }
+            .map { (node: ISO.`8825`.`1`.Node) throws(T.ASN1Failure) -> T in
+                try T(derEncoded: node)
             }
     }
 
@@ -110,6 +110,18 @@ extension ISO.`8825`.`1`.DER {
         identifier: ISO.`8824`.`1`.Identifier,
         rootNode: ISO.`8825`.`1`.Node
     ) throws(ISO.`8824`.`1`.Error) -> ISO.`8825`.`1`.Members<T> {
+        .init(
+            try self._members(ofSet: rootNode, identifier: identifier).lazy.map { node in
+                Result { () throws(T.ASN1Failure) -> T in try T(derEncoded: node) }
+            }
+        )
+    }
+
+    @inlinable
+    static func _members(
+        ofSet rootNode: ISO.`8825`.`1`.Node,
+        identifier: ISO.`8824`.`1`.Identifier
+    ) throws(ISO.`8824`.`1`.Error) -> ISO.`8825`.`1`.Node.Collection {
         guard rootNode.identifier == identifier, case .constructed(let nodes) = rootNode.content
         else {
             throw ISO.`8824`.`1`.Error.unexpectedFieldType(rootNode.identifier)
@@ -121,11 +133,7 @@ extension ISO.`8825`.`1`.DER {
             )
         }
 
-        return .init(
-            nodes.lazy.map { node in
-                Result { () throws(T.ASN1Failure) -> T in try T(derEncoded: node) }
-            }
-        )
+        return nodes
     }
 }
 

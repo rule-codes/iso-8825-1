@@ -26,6 +26,11 @@ extension ArraySlice: ISO.`8825`.`1`.Integer.Representable where Element == UInt
 
 extension ArraySlice where Element == UInt8 {
     @inlinable
+    package func _upTo(_ rest: Self) -> Self {
+        self[..<Swift.max(self.startIndex, Swift.min(rest.startIndex, self.endIndex))]
+    }
+
+    @inlinable
     package mutating func _popEndMarker() -> Bool {
         guard self.first == 0, self.dropFirst().first == 0 else {
             return false
@@ -56,29 +61,16 @@ extension ArraySlice where Element == UInt8 {
             let length = try UInt(bigEndianBytes: lengthBytes)
 
             if minimalEncoding {
-
-                let requiredBits = UInt.bitWidth - length.leadingZeroBitCount
-                switch requiredBits {
-                case 0...7:
-
+                guard length > 0x7F else {
                     throw ISO.`8824`.`1`.Error.unsupportedFieldLength(
                         reason:
                             "Field length encoded in long form, but DER requires \(length) to be encoded in short form"
                     )
+                }
 
-                case 8...:
-
-                    let requiredBytes = (requiredBits + 7) / 8
-                    if fieldLength > requiredBytes {
-                        throw ISO.`8824`.`1`.Error.unsupportedFieldLength(
-                            reason: "Field length encoded in excessive number of bytes"
-                        )
-                    }
-
-                default:
-
+                guard lengthBytes.first != 0 else {
                     throw ISO.`8824`.`1`.Error.unsupportedFieldLength(
-                        reason: "Correctness error: computed required bits as \(requiredBits)"
+                        reason: "Field length encoded in excessive number of bytes"
                     )
                 }
             }

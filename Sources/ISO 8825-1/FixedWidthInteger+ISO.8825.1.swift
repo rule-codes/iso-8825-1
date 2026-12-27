@@ -12,22 +12,8 @@ extension Swift.FixedWidthInteger {
 
         self = 0
 
-        var shift = (bytes.count &* 8) &- 8
-
-        var index = bytes.startIndex
-        while shift >= 0 {
-            self |= Self(truncatingIfNeeded: bytes[index]) << shift
-            bytes.formIndex(after: &index)
-            shift &-= 8
+        for byte in bytes {
+            self = (self << 8) | Self(truncatingIfNeeded: byte)
         }
-    }
-}
-
-extension FixedWidthInteger {
-
-    @inlinable
-    package var neededBytes: Int {
-        let neededBits = self.bitWidth - self.leadingZeroBitCount
-        return (neededBits + 7) / 8
     }
 }

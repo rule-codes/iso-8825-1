@@ -112,7 +112,8 @@ extension ISO.`8825`.`1`.Integer.Representable {
                     bytes.append(0)
                 }
 
-                for index in (needsSignOctet ? 0 : integerBytes._leadingExcessCount)..<integerBytes.count {
+                let excess = needsSignOctet ? 0 : integerBytes._leadingExcessCount
+                for index in integerBytes.indices where index >= excess {
                     bytes.append(integerBytes[index])
                 }
             }
@@ -151,8 +152,10 @@ extension ISO.`8825`.`1`.Integer.Representable where Self: FixedWidthInteger {
     ) throws(ISO.`8824`.`1`.Error) {
         let magnitudeBits = Self.bitWidth - (self < 0 ? ~self : self).leadingZeroBitCount
         coder.appendPrimitiveNode(identifier: identifier) { bytes in
-            for octet in (0...magnitudeBits / 8).reversed() {
-                bytes.append(UInt8(truncatingIfNeeded: self >> (octet * 8)))
+            var shift = (magnitudeBits / 8) &* 8
+            while shift >= 0 {
+                bytes.append(UInt8(truncatingIfNeeded: self >> shift))
+                shift &-= 8
             }
         }
     }

@@ -99,4 +99,53 @@ extension `ISO.8825.1.Integer Tests`.Test {
             #expect(try T(berEncoded: serializer.serializedBytes) == value)
         }
     }
+
+    struct Signed: ISO.`8825`.`1`.Integer.Representable {
+        static let isSigned = true
+        var bytes: ArraySlice<UInt8>
+
+        init(bytes: ArraySlice<UInt8>) { self.bytes = bytes }
+        init(derIntegerBytes: ArraySlice<UInt8>) { self.bytes = derIntegerBytes }
+        init(berIntegerBytes: ArraySlice<UInt8>) { self.bytes = berIntegerBytes }
+
+        func withBigEndianIntegerBytes<Value, E: Swift.Error>(_ body: (Span<UInt8>) throws(E) -> Value) throws(E) -> Value {
+            try body(bytes.span)
+        }
+    }
+
+    @Test
+    func `a signed INTEGER of bytes keeps one octet of its sign where the next has the other`() throws {
+        for (bytes, content) in [
+            ([0xFF], [0xFF]), ([0xFF, 0xFF], [0xFF]), ([0xFF, 0xFF, 0x80], [0x80]), ([0xFF, 0xFF, 0x7F], [0xFF, 0x7F]),
+            ([0x00, 0x00, 0x7F], [0x7F]), ([0x00, 0x00, 0x80], [0x00, 0x80]), ([0x80, 0xFF], [0x80, 0xFF]),
+        ] as [(ArraySlice<UInt8>, [UInt8])] {
+            var serializer = ISO.`8825`.`1`.DER.Serializer()
+            try serializer.serialize(Signed(bytes: bytes))
+            #expect(serializer.serializedBytes == [0x02, UInt8(content.count)] + content)
+        }
+    }
+
+    @Test
+    func `an unsigned INTEGER with its top bit set is refused`() {
+        for bytes in [[0x02, 0x01, 0x80], [0x02, 0x02, 0xFF, 0x7F]] as [[UInt8]] {
+            #expect(throws: ISO.`8824`.`1`.Error.self) { try UInt32(derEncoded: bytes) }
+            #expect(throws: ISO.`8824`.`1`.Error.self) { try UInt32(berEncoded: bytes) }
+        }
+    }
+
+    @Test
+    func `a value of any size is written as the octets of its two's complement from the first that counts`() throws {
+        var random = Fuzzing(state: 0x8825)
+        for bits in 0..<64 {
+            for _ in 0..<16 {
+                let value = Int64(truncatingIfNeeded: random.next()) >> bits
+                let magnitudeBits = 64 - (value < 0 ? ~value : value).leadingZeroBitCount
+                let content = (0...magnitudeBits / 8).reversed().map { UInt8(truncatingIfNeeded: value >> ($0 * 8)) }
+                var serializer = ISO.`8825`.`1`.DER.Serializer()
+                try serializer.serialize(value)
+                #expect(serializer.serializedBytes == [0x02, UInt8(content.count)] + content)
+                #expect(try Int64(derEncoded: serializer.serializedBytes) == value)
+            }
+        }
+    }
 }

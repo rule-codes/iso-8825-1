@@ -30,32 +30,24 @@ extension ISO.`8824`.`1`.OctetString: ISO.`8825`.`1`.DER.ImplicitlyTaggable, ISO
 
         switch node.content {
         case .constructed(let nodes):
-
-            let (count, maxLength) = nodes.reduce((0, 0)) { acc, elem in
-                let (countAcc, lenAcc) = acc
-                return (countAcc + 1, lenAcc + elem.encodedBytes.count)
-            }
-
-            if count == 0 {
+            var segments = nodes.makeIterator()
+            guard let first = segments.next() else {
                 self.init(contentBytes: [])
                 return
             }
 
-            if count == 1 {
-
-                for node in nodes {
-                    let substring = try ISO.`8824`.`1`.OctetString(berEncoded: node)
-                    self.init(contentBytes: substring.bytes)
-                    return
-                }
+            let head = try ISO.`8824`.`1`.OctetString(berEncoded: first)
+            guard let second = segments.next() else {
+                self.init(contentBytes: head.bytes)
+                return
             }
 
             var flattened: [UInt8] = []
-
-            flattened.reserveCapacity(maxLength)
-            for node in nodes {
-                let substring = try ISO.`8824`.`1`.OctetString(berEncoded: node)
-                flattened += substring.bytes
+            flattened.reserveCapacity(node.encodedBytes.count)
+            flattened += head.bytes
+            flattened += try ISO.`8824`.`1`.OctetString(berEncoded: second).bytes
+            while let segment = segments.next() {
+                flattened += try ISO.`8824`.`1`.OctetString(berEncoded: segment).bytes
             }
 
             self.init(contentBytes: ArraySlice(flattened))

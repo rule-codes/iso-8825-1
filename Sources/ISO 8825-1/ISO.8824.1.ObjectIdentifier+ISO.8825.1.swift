@@ -16,8 +16,6 @@ extension ISO.`8824`.`1`.ObjectIdentifier: ISO.`8825`.`1`.DER.ImplicitlyTaggable
             throw ISO.`8824`.`1`.Error.invalidASN1Object(reason: "OID encoded with constructed encoding")
         }
 
-        try Self.validateObjectIdentifierInEncodedForm(content)
-
         try self.init(encodedForm: content)
     }
 
@@ -36,21 +34,6 @@ extension ISO.`8824`.`1`.ObjectIdentifier: ISO.`8825`.`1`.DER.ImplicitlyTaggable
     ) throws(ISO.`8824`.`1`.Error) {
         coder.appendPrimitiveNode(identifier: identifier) { bytes in
             bytes.append(contentsOf: self.bytes)
-        }
-    }
-
-    @inlinable
-    package static func validateObjectIdentifierInEncodedForm(
-        _ content: ArraySlice<UInt8>
-    ) throws(ISO.`8824`.`1`.Error) {
-        var content = content
-
-        guard content.count >= 1 else {
-            throw ISO.`8824`.`1`.Error.invalidASN1Object(reason: "Zero components in OID")
-        }
-
-        while content.count > 0 {
-            _ = try content.readUIntUsing8BitBytesASN1Discipline()
         }
     }
 }

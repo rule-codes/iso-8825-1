@@ -1,0 +1,58 @@
+[
+  {
+    "place": "Sources/ISO 8825-1/ArraySlice+ISO.8825.1.swift _upTo index",
+    "digest": "784d8be1f05da89c-bb79842a7a272334",
+    "claim": "safe",
+    "reason": "The bound is Swift.max(self.startIndex, Swift.min(rest.startIndex, self.endIndex)) on the same line, so it is never before self.startIndex and never past self.endIndex, whatever slice is handed in as rest. Written as a subscript because dropLast(_:) and prefix(_:), which the tool can prove, made parsing a tree of nodes 18% slower (178 to 210 microseconds, median of five).",
+    "writer": 9901
+  },
+  {
+    "place": "Sources/ISO 8825-1/ISO.8825.1.DER.Serializer.swift serializeSetOf range",
+    "digest": "34797c47efcd36df-1948828670b6a356",
+    "claim": "safe",
+    "reason": "The upper bound is max(start, ...) with the same start as the lower bound, so it is never below it, also where an element replaces the serializer by an empty one.",
+    "writer": 9901
+  },
+  {
+    "place": "Sources/ISO 8825-1/ISO.8825.1.DER.Serializer.swift serializeSetOf unseen",
+    "digest": "f6461954cbeab443-1948828670b6a356",
+    "claim": "safe",
+    "reason": "clamped(to:) takes every range. It is handed a range of Int that the map above made and the indices of serializedBytes, both of which are valid ranges.",
+    "writer": 9901
+  },
+  {
+    "place": "Sources/ISO 8825-1/ISO.8825.1.DER.Serializer.swift serializeSetOf index",
+    "digest": "fa118f163209a78f-1948828670b6a356",
+    "claim": "safe",
+    "reason": "Every element of serializedRanges was clamped to serializedBytes.indices by the loop above the sort, and serializedBytes is a let, so lhs is within its bounds.",
+    "writer": 9901
+  },
+  {
+    "place": "Sources/ISO 8825-1/ISO.8825.1.DER.Serializer.swift serializeSetOf index",
+    "digest": "2d9aa949741c825f-1948828670b6a356",
+    "claim": "safe",
+    "reason": "Every element of serializedRanges was clamped to serializedBytes.indices by the loop above the sort, and serializedBytes is a let, so rhs is within its bounds.",
+    "writer": 9901
+  },
+  {
+    "place": "Sources/ISO 8825-1/ISO.8825.1.DER.Serializer.swift serializeSetOf index",
+    "digest": "e1e66c94418859fc-1948828670b6a356",
+    "claim": "safe",
+    "reason": "Every element of serializedRanges was clamped to serializedBytes.indices by the loop above the sort, which only reorders them, and serializedBytes is a let, so range is within its bounds.",
+    "writer": 9901
+  },
+  {
+    "place": "Sources/ISO 8825-1/ISO.8825.1.DER.Serializer.swift _appendNode index",
+    "digest": "dbe46eec085ed579-983a3848f07cfaf3",
+    "claim": "safe",
+    "reason": "contentStart is lengthIndex + 1, and the guard lengthIndex < self._serializedBytes.count above has returned where that is past the end. Between them only one byte is overwritten, so contentStart is at most the count, where an insertion is allowed.",
+    "writer": 9901
+  },
+  {
+    "place": "Sources/ISO 8825-1/ISO.8825.1.TLV.Parser.swift _parseNode index",
+    "digest": "d2f2e0f2ae44ff6a-5c77f299aa02e2a7",
+    "claim": "safe",
+    "reason": "lastIndex is the index of the node appended on the lines above it. After that nodes is only handed to _parseNode, which appends to it and overwrites one element and never removes one, so the index stays in bounds.",
+    "writer": 9901
+  }
+]

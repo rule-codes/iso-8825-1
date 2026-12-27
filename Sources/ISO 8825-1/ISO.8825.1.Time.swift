@@ -36,7 +36,7 @@ extension ISO.`8825`.`1`.Time {
 
         var rawFractionalSeconds = ArraySlice<UInt8>()
         if bytes.first == UInt8(ascii: ".") {
-            bytes.removeFirst()
+            bytes = bytes.dropFirst()
             rawFractionalSeconds = try bytes._readRawFractionalSeconds()
         }
 
@@ -175,7 +175,6 @@ extension Array where Element == UInt8 {
 
     @inlinable
     package mutating func append(_ utcTime: ISO.`8824`.`1`.UTCTime) {
-        precondition((1950..<2050).contains(utcTime.year))
         if utcTime.year >= 2000 {
             self._appendTwoDigitDecimal(utcTime.year &- 2000)
         } else {
@@ -191,8 +190,6 @@ extension Array where Element == UInt8 {
 
     @inlinable
     package mutating func _appendFourDigitDecimal(_ number: Int) {
-        assert(number >= 0 && number <= 9999)
-
         let asciiZero = UInt8(ascii: "0")
         self.append(UInt8(truncatingIfNeeded: (number / 1000) % 10) &+ asciiZero)
         self.append(UInt8(truncatingIfNeeded: (number / 100) % 10) &+ asciiZero)
@@ -202,8 +199,6 @@ extension Array where Element == UInt8 {
 
     @inlinable
     package mutating func _appendTwoDigitDecimal(_ number: Int) {
-        assert(number >= 0 && number <= 99)
-
         let asciiZero = UInt8(ascii: "0")
         self.append(UInt8(truncatingIfNeeded: (number / 10) % 10) &+ asciiZero)
         self.append(UInt8(truncatingIfNeeded: number % 10) &+ asciiZero)

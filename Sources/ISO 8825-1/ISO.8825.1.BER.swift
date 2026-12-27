@@ -91,10 +91,7 @@ extension ISO.`8825`.`1`.BER {
         identifier: ISO.`8824`.`1`.Identifier,
         rootNode: ISO.`8825`.`1`.Node
     ) throws(T.ASN1Failure) -> [T] {
-        try T.ASN1Failure.encoding { () throws(ISO.`8824`.`1`.Error) in try self.lazySet(of: type, identifier: identifier, rootNode: rootNode) }
-            .map { (element: Result<T, T.ASN1Failure>) throws(T.ASN1Failure) -> T in
-                try element.get()
-            }
+        try sequence(of: type, identifier: identifier, rootNode: rootNode)
     }
 
     @inlinable

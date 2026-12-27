@@ -118,23 +118,23 @@ extension ISO.`8825`.`1`.DER.Serializer {
     ) throws(Elements.Element.ASN1Failure) where Elements.Element: ISO.`8825`.`1`.DER.Serializable {
 
         var intermediateSerializer = ISO.`8825`.`1`.DER.Serializer()
-        let serializedRanges = try elements.map {
+        var serializedRanges = try elements.map {
             (element: Elements.Element) throws(Elements.Element.ASN1Failure) -> Range<Int> in
-            let startIndex = intermediateSerializer.serializedBytes.endIndex
+            let start = intermediateSerializer._serializedBytes.count
             try intermediateSerializer.serialize(element)
-            let endIndex = intermediateSerializer.serializedBytes.endIndex
-
-            return startIndex..<endIndex
+            return start..<max(start, intermediateSerializer._serializedBytes.count)
         }
 
-        let serializedBytes = intermediateSerializer.serializedBytes
-
-        let sortedRanges = serializedRanges.sorted { lhs, rhs in
+        let serializedBytes = intermediateSerializer._serializedBytes
+        for index in serializedRanges.indices {
+            serializedRanges[index] = serializedRanges[index].clamped(to: serializedBytes.indices)
+        }
+        serializedRanges.sort { lhs, rhs in
             asn1SetElementLessThan(serializedBytes[lhs], serializedBytes[rhs])
         }
 
         self.appendConstructedNode(identifier: identifier) { serializer in
-            for range in sortedRanges {
+            for range in serializedRanges {
                 serializer.serializeRawBytes(serializedBytes[range])
             }
         }
@@ -178,39 +178,30 @@ extension ISO.`8825`.`1`.DER.Serializer {
         _ contentWriter: (inout Self) throws(E) -> Void
     ) throws(E) {
 
+        let nodeStart = self._serializedBytes.count
         self._serializedBytes.writeIdentifier(identifier, constructed: constructed)
-
+        let lengthIndex = self._serializedBytes.count
         self._serializedBytes.append(0)
-
-        let originalEndIndex = self._serializedBytes.endIndex
-        let lengthIndex = self._serializedBytes.index(before: originalEndIndex)
 
         try contentWriter(&self)
 
-        let contentLength = self._serializedBytes.distance(
-            from: originalEndIndex,
-            to: self._serializedBytes.endIndex
-        )
-        let lengthBytesNeeded = contentLength._bytesNeededToEncode
-        if lengthBytesNeeded == 1 {
-
-            assert(contentLength <= 0x7F)
-            self._serializedBytes[lengthIndex] = UInt8(contentLength)
+        guard lengthIndex < self._serializedBytes.count else {
+            self._serializedBytes = Array(self._serializedBytes.prefix(nodeStart))
+            self._serializedBytes.writeIdentifier(identifier, constructed: constructed)
+            self._serializedBytes.append(0)
             return
         }
 
-        self._serializedBytes._moveRange(
-            offset: lengthBytesNeeded - 1,
-            range: originalEndIndex..<self._serializedBytes.endIndex
-        )
+        let contentStart = lengthIndex + 1
+        let contentLength = self._serializedBytes.distance(from: contentStart, to: self._serializedBytes.endIndex)
+        guard contentLength > 0x7F else {
+            self._serializedBytes[lengthIndex] = UInt8(truncatingIfNeeded: contentLength)
+            return
+        }
 
-        self._serializedBytes[lengthIndex] = 0x80 | UInt8(lengthBytesNeeded - 1)
-
-        let lengthBytes = ISO.`8824`.`1`.Integer.Bytes(UInt(contentLength))
-        assert(lengthBytes.count == lengthBytesNeeded - 1)
-        let lengthStart = self._serializedBytes.index(after: lengthIndex)
-        let lengthEnd = self._serializedBytes.index(lengthStart, offsetBy: lengthBytes.count)
-        self._serializedBytes.replaceSubrange(lengthStart..<lengthEnd, with: lengthBytes)
+        let lengthBytes = ISO.`8824`.`1`.Integer.Bytes(contentLength)
+        self._serializedBytes[lengthIndex] = 0x80 | UInt8(truncatingIfNeeded: lengthBytes.count)
+        self._serializedBytes.insert(contentsOf: lengthBytes, at: contentStart)
     }
 }
 

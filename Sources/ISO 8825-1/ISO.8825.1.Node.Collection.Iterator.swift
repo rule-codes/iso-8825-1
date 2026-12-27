@@ -5,14 +5,9 @@ extension ISO.`8825`.`1`.Node.Collection {
         @usableFromInline
         var _nodes: ArraySlice<ISO.`8825`.`1`.TLV>
 
-        @usableFromInline
-        var _depth: Int
-
         @inlinable
-
-        init(nodes: ArraySlice<ISO.`8825`.`1`.TLV>, depth: Int) {
+        init(nodes: ArraySlice<ISO.`8825`.`1`.TLV>) {
             self._nodes = nodes
-            self._depth = depth
         }
     }
 }
@@ -24,7 +19,6 @@ extension ISO.`8825`.`1`.Node.Collection.Iterator: IteratorProtocol {
             return nil
         }
 
-        assert(nextNode.depth == self._depth + 1)
         guard nextNode.isConstructed else {
             return ISO.`8825`.`1`.Node(
                 identifier: nextNode.identifier,
@@ -37,7 +31,7 @@ extension ISO.`8825`.`1`.Node.Collection.Iterator: IteratorProtocol {
         self._nodes = self._nodes.dropFirst(nodeCollection.count)
         return ISO.`8825`.`1`.Node(
             identifier: nextNode.identifier,
-            content: .constructed(.init(nodes: nodeCollection, depth: nextNode.depth)),
+            content: .constructed(.init(nodes: nodeCollection)),
             encodedBytes: nextNode.encodedBytes
         )
     }

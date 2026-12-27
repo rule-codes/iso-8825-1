@@ -206,6 +206,30 @@ struct `ISO.8825.1.BER Tests` {
         let general = try ISO.`8824`.`1`.GeneralizedTime(year: 1991, month: 5, day: 6, hours: 23, minutes: 45, seconds: 40, fractionalSeconds: 0)
         #expect(try ISO.`8824`.`1`.GeneralizedTime(berEncoded: parts(24, "19910506", "234540Z")) == general)
     }
+
+    @Test
+    func `a length may take more octets than it needs`() throws {
+        #expect(try OctetString(berEncoded: [0x04, 0x81, 0x00]).bytes == [])
+        #expect(try OctetString(berEncoded: [0x04, 0x82, 0x00, 0x01, 0x41]).bytes == [0x41])
+    }
+
+    @Test
+    func `an OBJECT IDENTIFIER reads as in DER`() throws {
+        #expect(try ISO.`8824`.`1`.ObjectIdentifier(berEncoded: [0x06, 0x03, 0x55, 0x04, 0x03]) == [2, 5, 4, 3])
+    }
+
+    @Test
+    func `a BIT STRING under another tag is refused`() {
+        #expect(throws: ISO.`8824`.`1`.Error.unexpectedFieldType(.null)) { try ISO.`8824`.`1`.BitString(berEncoded: [0x05, 0x00]) }
+    }
+
+    @Test
+    func `an optional value that is absent leaves the next node in place`() throws {
+        var nodes = try Self.nodes([0x05, 0x00])
+        #expect(try BER.optionalImplicitlyTagged(&nodes) as OctetString? == nil)
+        #expect(nodes.next()?.identifier == .null)
+        #expect(try BER.optionalImplicitlyTagged(&nodes) as OctetString? == nil)
+    }
 }
 
 private enum Version: ISO.`8825`.`1`.BER.Parseable {

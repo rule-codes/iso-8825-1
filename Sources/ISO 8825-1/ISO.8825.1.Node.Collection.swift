@@ -4,18 +4,9 @@ extension ISO.`8825`.`1`.Node {
     public struct Collection {
         @usableFromInline var _nodes: ArraySlice<ISO.`8825`.`1`.TLV>
 
-        @usableFromInline var _depth: Int
-
         @inlinable
-
-        init(nodes: ArraySlice<ISO.`8825`.`1`.TLV>, depth: Int) {
+        init(nodes: ArraySlice<ISO.`8825`.`1`.TLV>) {
             self._nodes = nodes
-            self._depth = depth
-
-            precondition(self._nodes.allSatisfy({ $0.depth > depth }))
-            if let firstDepth = self._nodes.first?.depth {
-                precondition(firstDepth == depth + 1)
-            }
         }
     }
 }
@@ -27,7 +18,7 @@ extension ISO.`8825`.`1`.Node.Collection: Sendable {}
 extension ISO.`8825`.`1`.Node.Collection: Swift.Sequence {
     @inlinable
     public func makeIterator() -> Iterator {
-        return Iterator(nodes: self._nodes, depth: self._depth)
+        return Iterator(nodes: self._nodes)
     }
 }
 

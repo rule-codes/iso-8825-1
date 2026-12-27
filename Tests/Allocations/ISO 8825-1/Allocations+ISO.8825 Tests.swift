@@ -7,6 +7,8 @@
     extension Allocations {
         static let boolean: [UInt8] = [0x01, 0x01, 0xFF]
         static let commonName: ISO.`8824`.`1`.ObjectIdentifier = [2, 5, 4, 3]
+        static let integers: [UInt8] = [0x31, 0x09, 0x02, 0x01, 0x01, 0x02, 0x01, 0x02, 0x02, 0x01, 0x03]
+        static let segments: [UInt8] = [0x24, 0x06, 0x04, 0x01, 0x41, 0x04, 0x01, 0x42]
 
         // CEILING: The serializer keeps the bytes it writes in one array.
         @Test
@@ -99,6 +101,135 @@
                 var serializer = ISO.`8825`.`1`.DER.Serializer()
                 do {
                     try serializer.serialize(true, explicitlyTaggedWithTagNumber: 0, tagClass: .contextSpecific)
+                } catch {}
+                Benchmark.consume(serializer)
+            }
+        }
+
+        // CEILING: The result is one array, which grows once from its first two elements.
+        @Test
+        func `ISO.8825.1.DER.set(of:identifier:rootNode:) makes its result`() throws {
+            let node = try ISO.`8825`.`1`.BER.parse(Self.integers)
+            Self.record("ISO.`8825`.`1`.DER.set(of:identifier:rootNode:)", expected: 2) {
+                do {
+                    Benchmark.consume(try ISO.`8825`.`1`.DER.set(of: Int.self, identifier: .set, rootNode: node))
+                } catch {}
+            }
+        }
+
+        // CEILING: The result is one array, which grows once from its first two elements.
+        @Test
+        func `ISO.8825.1.BER.set(of:identifier:rootNode:) makes its result`() throws {
+            let node = try ISO.`8825`.`1`.BER.parse(Self.integers)
+            Self.record("ISO.`8825`.`1`.BER.set(of:identifier:rootNode:)", expected: 2) {
+                do {
+                    Benchmark.consume(try ISO.`8825`.`1`.BER.set(of: Int.self, identifier: .set, rootNode: node))
+                } catch {}
+            }
+        }
+
+        // CEILING: The segments are joined in one array.
+        @Test
+        func `ISO.8824.1.OctetString.init(berEncoded:withIdentifier:) joins its segments`() throws {
+            let node = try ISO.`8825`.`1`.BER.parse(Self.segments)
+            Self.record("ISO.`8824`.`1`.OctetString.init(berEncoded:withIdentifier:)", expected: 1) {
+                do {
+                    Benchmark.consume(try ISO.`8824`.`1`.OctetString(berEncoded: node, withIdentifier: .octetString))
+                } catch {}
+            }
+        }
+
+        @Test
+        func `ISO.8824.1.ObjectIdentifier.init(derEncoded:withIdentifier:) keeps the bytes it reads`() throws {
+            let node = try ISO.`8825`.`1`.BER.parse([0x06, 0x03, 0x55, 0x04, 0x03] as [UInt8])
+            Self.record("ISO.`8824`.`1`.ObjectIdentifier.init(derEncoded:withIdentifier:)", expected: 0) {
+                do {
+                    Benchmark.consume(try ISO.`8824`.`1`.ObjectIdentifier(derEncoded: node, withIdentifier: .objectIdentifier))
+                } catch {}
+            }
+        }
+
+        @Test
+        func `Bool.init(derEncoded:withIdentifier:) allocates nothing`() throws {
+            let node = try ISO.`8825`.`1`.BER.parse(Self.boolean)
+            Self.record("Bool.init(derEncoded:withIdentifier:)", expected: 0) {
+                do {
+                    Benchmark.consume(try Bool(derEncoded: node, withIdentifier: .boolean))
+                } catch {}
+            }
+        }
+
+        @Test
+        func `ISO.8825.1.Integer.Representable.init(derEncoded:withIdentifier:) allocates nothing`() throws {
+            let node = try ISO.`8825`.`1`.BER.parse([0x02, 0x01, 0x07] as [UInt8])
+            Self.record("ISO.`8825`.`1`.Integer.Representable.init(derEncoded:withIdentifier:)", expected: 0) {
+                do {
+                    Benchmark.consume(try Int(derEncoded: node, withIdentifier: .integer))
+                } catch {}
+            }
+        }
+
+        @Test
+        func `Bool.init(berEncoded:withIdentifier:) allocates nothing`() throws {
+            let node = try ISO.`8825`.`1`.BER.parse(Self.boolean)
+            Self.record("Bool.init(berEncoded:withIdentifier:)", expected: 0) {
+                do {
+                    Benchmark.consume(try Bool(berEncoded: node, withIdentifier: .boolean))
+                } catch {}
+            }
+        }
+
+        @Test
+        func `ISO.8825.1.Integer.Representable.init(berEncoded:withIdentifier:) allocates nothing`() throws {
+            let node = try ISO.`8825`.`1`.BER.parse([0x02, 0x01, 0x07] as [UInt8])
+            Self.record("ISO.`8825`.`1`.Integer.Representable.init(berEncoded:withIdentifier:)", expected: 0) {
+                do {
+                    Benchmark.consume(try Int(berEncoded: node, withIdentifier: .integer))
+                } catch {}
+            }
+        }
+
+        // CEILING: The elements are written to one array, their places to a second, and the serializer keeps a third.
+        @Test
+        func `ISO.8825.1.DER.Serializer.serializeSetOf(_:identifier:) sorts the encodings of its elements`() throws {
+            Self.record("ISO.`8825`.`1`.DER.Serializer.serializeSetOf(_:identifier:)", expected: 3) {
+                var serializer = ISO.`8825`.`1`.DER.Serializer()
+                do {
+                    try serializer.serializeSetOf(CollectionOfOne(7))
+                } catch {}
+                Benchmark.consume(serializer)
+            }
+        }
+
+        // CEILING: The serializer keeps the bytes it writes in one array, which grows once while the digits are appended.
+        @Test
+        func `ISO.8824.1.UTCTime.serialize(into:withIdentifier:) holds its bytes`() throws {
+            let time = try ISO.`8824`.`1`.UTCTime(year: 2026, month: 12, day: 27, hours: 1, minutes: 2, seconds: 3)
+            Self.record("ISO.`8824`.`1`.UTCTime.serialize(into:withIdentifier:)", expected: 2) {
+                var serializer = ISO.`8825`.`1`.DER.Serializer()
+                do {
+                    try time.serialize(into: &serializer, withIdentifier: .utcTime)
+                } catch {}
+                Benchmark.consume(serializer)
+            }
+        }
+
+        // CEILING: The serializer keeps the bytes it writes in one array, which grows once while the digits are appended.
+        @Test
+        func `ISO.8824.1.GeneralizedTime.serialize(into:withIdentifier:) holds its bytes`() throws {
+            let time = try ISO.`8824`.`1`.GeneralizedTime(
+                year: 2026,
+                month: 12,
+                day: 27,
+                hours: 1,
+                minutes: 2,
+                seconds: 3,
+                fractionalSeconds: 0
+            )
+            Self.record("ISO.`8824`.`1`.GeneralizedTime.serialize(into:withIdentifier:)", expected: 2) {
+                var serializer = ISO.`8825`.`1`.DER.Serializer()
+                do {
+                    try time.serialize(into: &serializer, withIdentifier: .generalizedTime)
                 } catch {}
                 Benchmark.consume(serializer)
             }

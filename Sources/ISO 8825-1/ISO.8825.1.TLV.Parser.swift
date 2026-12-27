@@ -20,12 +20,9 @@ extension ISO.`8825`.`1`.TLV.Parser {
         var data = data
         var nodes = [ISO.`8825`.`1`.TLV]()
         try _parseNode(from: &data, encoding: rules, depth: 1, into: &nodes)
-        guard data.count == 0 else {
+        var roots = ISO.`8825`.`1`.Node.Collection.Iterator(nodes: ArraySlice(nodes))
+        guard data.isEmpty, let root = roots.next() else {
             throw ISO.`8824`.`1`.Error.invalidASN1Object(reason: "Trailing unparsed data is present")
-        }
-        var roots = ISO.`8825`.`1`.Node.Collection.Iterator(nodes: ArraySlice(nodes), depth: 0)
-        guard let root = roots.next() else {
-            throw ISO.`8824`.`1`.Error.truncatedASN1Field()
         }
         return root
     }
@@ -49,7 +46,9 @@ extension ISO.`8825`.`1`.TLV.Parser {
 
         let constructed = (rawIdentifier & 0x20) != 0
         let identifier: ISO.`8824`.`1`.Identifier
-        if (rawIdentifier & 0x1f) == 0x1f {
+        if let shortForm = ISO.`8824`.`1`.Identifier(shortIdentifier: rawIdentifier) {
+            identifier = shortForm
+        } else {
             let tagClass = ISO.`8824`.`1`.Identifier.Class(topByteInWireFormat: rawIdentifier)
 
             let tagNumber = try data.readUIntUsing8BitBytesASN1Discipline()
@@ -60,8 +59,6 @@ extension ISO.`8825`.`1`.TLV.Parser {
                 )
             }
             identifier = ISO.`8824`.`1`.Identifier(tagWithNumber: tagNumber, tagClass: tagClass)
-        } else {
-            identifier = ISO.`8824`.`1`.Identifier(shortIdentifier: rawIdentifier)
         }
 
         guard let wideLength = try data._readLength(!rules.nonMinimalEncodedLengthsAllowed)
@@ -83,14 +80,14 @@ extension ISO.`8825`.`1`.TLV.Parser {
                 )
             }
 
-            var subData = data.prefix(length)
-            data = data.dropFirst(length)
+            var subData = data.prefix(max(0, length))
+            data = data.dropFirst(max(0, length))
 
             guard subData.count == length else {
                 throw ISO.`8824`.`1`.Error.truncatedASN1Field()
             }
 
-            let encodedBytes = originalData[..<subData.endIndex]
+            let encodedBytes = originalData._upTo(data)
 
             if constructed {
                 nodes.append(
@@ -147,7 +144,7 @@ extension ISO.`8825`.`1`.TLV.Parser {
             while !data._popEndMarker() {
                 try _parseNode(from: &data, encoding: rules, depth: depth + 1, into: &nodes)
             }
-            nodes[lastIndex].encodedBytes = originalData[..<data.startIndex]
+            nodes[lastIndex].encodedBytes = originalData._upTo(data)
         }
     }
 }

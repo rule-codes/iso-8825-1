@@ -96,4 +96,64 @@ struct `ISO.8825.1.DER Tests` {
         let tag = ISO.`8824`.`1`.Identifier(tagWithNumber: 1, tagClass: .contextSpecific)
         #expect(try Int(derEncoded: encoded.dropFirst(), withIdentifier: tag) == 7)
     }
+
+    static func nested(_ depth: Int) -> [UInt8] {
+        (1..<depth).reduce([0x30, 0x00]) { inner, _ in
+            inner.count < 0x80 ? [0x30, UInt8(inner.count)] + inner : [0x30, 0x81, UInt8(inner.count)] + inner
+        }
+    }
+
+    @Test
+    func `nodes nest 50 deep and no deeper`() throws {
+        #expect(try DER.parse(Self.nested(50)).identifier == .sequence)
+        let error = #expect(throws: ISO.`8824`.`1`.Error.self) { try DER.parse(Self.nested(51)) }
+        #expect(error?.code == .invalidASN1Object)
+    }
+
+    @Test(arguments: [([0x81, 0x01], 1), ([0x81, 0x7F], 127), ([0x82, 0x00, 0x80], 128)] as [([UInt8], Int)])
+    func `a length in more octets than it needs is refused`(length: [UInt8], count: Int) {
+        let bytes = [0x04] + length + Array(repeating: 0, count: count)
+        let error = #expect(throws: ISO.`8824`.`1`.Error.self) { try DER.parse(bytes) }
+        #expect(error?.code == .unsupportedFieldLength)
+    }
+
+    @Test
+    func `a type that is only parseable reads the next node`() throws {
+        var nodes = try Self.nodes([0x05, 0x00])
+        #expect(try ISO.`8825`.`1`.`Any`(derEncoded: &nodes) == ISO.`8825`.`1`.`Any`(erasing: ISO.`8824`.`1`.Null()))
+    }
+
+    @Test
+    func `an optional value that is absent leaves the next node in place`() throws {
+        var nodes = try Self.nodes([0x05, 0x00])
+        #expect(try DER.optionalImplicitlyTagged(&nodes) as Int? == nil)
+        #expect(nodes.next()?.identifier == .null)
+        #expect(try DER.optionalImplicitlyTagged(&nodes) as Int? == nil)
+        let tagged = try DER.optionalImplicitlyTagged(&nodes, tagNumber: 1, tagClass: .contextSpecific) { node throws(ISO.`8824`.`1`.Error) in node }
+        #expect(tagged == nil)
+    }
+
+    @Test
+    func `an explicit tag that is absent or primitive is refused`() throws {
+        var none = try Self.nodes([])
+        #expect(throws: ISO.`8824`.`1`.Error.self) {
+            try DER.explicitlyTagged(&none, tagNumber: 1, tagClass: .contextSpecific) { node throws(ISO.`8824`.`1`.Error) in try Int(derEncoded: node) }
+        }
+        var primitive = try Self.nodes([0x81, 0x01, 0x07])
+        #expect(throws: ISO.`8824`.`1`.Error.self) {
+            try DER.explicitlyTagged(&primitive, tagNumber: 1, tagClass: .contextSpecific) { node throws(ISO.`8824`.`1`.Error) in try Int(derEncoded: node) }
+        }
+    }
+
+    @Test
+    func `a SET or SET OF may be empty and must have its tag`() throws {
+        let set = try DER.parse([0x31, 0x00])
+        #expect(try DER.set(of: Int.self, identifier: .set, rootNode: set) == [])
+        let sequence = try DER.parse([0x30, 0x00])
+        #expect(throws: ISO.`8824`.`1`.Error.unexpectedFieldType(.sequence)) { try DER.set(of: Int.self, identifier: .set, rootNode: sequence) }
+        #expect(throws: ISO.`8824`.`1`.Error.unexpectedFieldType(.sequence)) { try DER.lazySet(of: Int.self, identifier: .set, rootNode: sequence) }
+        #expect(throws: ISO.`8824`.`1`.Error.unexpectedFieldType(.sequence)) {
+            try DER.set(sequence, identifier: .set) { _ throws(ISO.`8824`.`1`.Error) in }
+        }
+    }
 }
