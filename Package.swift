@@ -19,6 +19,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso-8824-1", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-8825", branch: "main"),
         .package(url: "https://github.com/rule-codes/random", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -35,6 +36,7 @@ let package = Package(
                 .target(name: "ISO 8825-1"),
                 .product(name: "ISO 8824-1", package: "iso-8824-1"),
                 .product(name: "Random", package: "random"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],
