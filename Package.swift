@@ -18,6 +18,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-8824-1", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-8825", branch: "main"),
+        .package(url: "https://github.com/rule-codes/random", branch: "main"),
     ],
     targets: [
         .target(
@@ -33,6 +34,7 @@ let package = Package(
             dependencies: [
                 .target(name: "ISO 8825-1"),
                 .product(name: "ISO 8824-1", package: "iso-8824-1"),
+                .product(name: "Random", package: "random"),
             ]
         ),
     ],

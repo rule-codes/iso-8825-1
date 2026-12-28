@@ -1,4 +1,5 @@
 import ISO_8824_1
+import Random
 import Testing
 
 @testable import ISO_8825_1
@@ -135,7 +136,7 @@ extension `ISO.8825.1.Integer Tests`.Test {
 
     @Test
     func `a value of any size is written as the octets of its two's complement from the first that counts`() throws {
-        var random = Fuzzing(state: 0x8825)
+        var random = Random.Splitmix64(seed: 0x8825)
         for bits in 0..<64 {
             for _ in 0..<16 {
                 let value = Int64(truncatingIfNeeded: random.next()) >> bits

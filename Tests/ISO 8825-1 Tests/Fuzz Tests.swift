@@ -1,17 +1,8 @@
 import ISO_8825_1
+import Random
 import Testing
 
-struct Fuzzing: RandomNumberGenerator {
-    var state: UInt64
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9e37_79b9_7f4a_7c15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xbf58_476d_1ce4_e5b9
-        z = (z ^ (z >> 27)) &* 0x94d0_49bb_1331_11eb
-        return z ^ (z >> 31)
-    }
-
+extension Random.Splitmix64 {
     mutating func bytes(upTo limit: Int) -> [UInt8] {
         (0..<Int.random(in: 0...limit, using: &self)).map { _ in UInt8.random(in: .min ... .max, using: &self) }
     }
@@ -21,7 +12,7 @@ struct Fuzzing: RandomNumberGenerator {
 struct `Fuzz Tests` {
     @Test
     func `random bytes are parsed or refused as DER and BER, never crash`() {
-        var random = Fuzzing(state: 0xde4)
+        var random = Random.Splitmix64(seed: 0xde4)
         for _ in 0..<50_000 {
             let bytes = random.bytes(upTo: 64)
             _ = Result { try ISO.`8825`.`1`.DER.parse(bytes) }
