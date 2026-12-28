@@ -273,6 +273,12 @@ extension `ISO.8824.1.NumericString Tests`.Test {
     }
 
     @Test
+    func `is read back from the segments of its constructed BER form`() throws {
+        let string = try ISO.`8824`.`1`.NumericString(berEncoded: [0x32, 6, 0x04, 1, 0x34, 0x04, 1, 0x32])
+        #expect(String(string) == "42")
+    }
+
+    @Test
     func `rejects a letter on the DER parse leg`() {
         #expect(throws: ISO.`8824`.`1`.Error.self) {
             try ISO.`8824`.`1`.NumericString(derEncoded: [0x12, 1, 0x41])
