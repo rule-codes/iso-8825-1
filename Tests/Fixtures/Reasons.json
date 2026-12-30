@@ -7,13 +7,6 @@
     "writer": 11688
   },
   {
-    "place": "Sources/ISO 8825-1/ISO.8825.1.DER.Serializer.swift serializeSetOf unseen",
-    "digest": "6f0f9a07bfc886e5-4b840ff007cf7cd2",
-    "claim": "safe",
-    "reason": "clamped(to:) takes every range. It is handed a range of Int that the map above made and the indices of serializedBytes, both of which are valid ranges.",
-    "writer": 11688
-  },
-  {
     "place": "Sources/ISO 8825-1/ISO.8825.1.DER.Serializer.swift serializeSetOf index",
     "digest": "beb31fd2a1272c6b-4b840ff007cf7cd2",
     "claim": "safe",
