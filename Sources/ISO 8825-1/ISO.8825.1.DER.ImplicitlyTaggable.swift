@@ -52,7 +52,7 @@ extension ISO.`8825`.`1`.DER.ImplicitlyTaggable {
 
     @inlinable
     public init(derEncoded: ISO.`8825`.`1`.Node) throws(ASN1Failure) {
-        try self.init(derEncoded: derEncoded, withIdentifier: Self.defaultIdentifier)
+        self = try Self(derEncoded: derEncoded, withIdentifier: Self.defaultIdentifier)
     }
 
     @inlinable

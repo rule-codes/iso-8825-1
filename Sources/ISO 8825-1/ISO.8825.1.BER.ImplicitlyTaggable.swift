@@ -49,6 +49,6 @@ extension ISO.`8825`.`1`.BER.ImplicitlyTaggable {
 
     @inlinable
     public init(berEncoded: ISO.`8825`.`1`.Node) throws(ASN1Failure) {
-        try self.init(berEncoded: berEncoded, withIdentifier: Self.defaultIdentifier)
+        self = try Self(berEncoded: berEncoded, withIdentifier: Self.defaultIdentifier)
     }
 }
