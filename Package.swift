@@ -12,7 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "ISO 8825-1", targets: ["ISO 8825-1"])
+        .library(name: "ISO 8825-1", targets: ["ISO 8825-1"]),
+        .library(name: "ISO 8825-1 Test Support", targets: ["ISO 8825-1 Test Support"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/iso-publications", branch: "main"),
@@ -30,10 +31,19 @@ let package = Package(
                 .product(name: "ISO 8825", package: "iso-8825"),
             ]
         ),
+        .target(
+            name: "ISO 8825-1 Test Support",
+            dependencies: [
+                .target(name: "ISO 8825-1"),
+                .product(name: "ISO 8824-1", package: "iso-8824-1"),
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "ISO 8825-1 Tests",
             dependencies: [
                 .target(name: "ISO 8825-1"),
+                .target(name: "ISO 8825-1 Test Support"),
                 .product(name: "ISO 8824-1", package: "iso-8824-1"),
                 .product(name: "Random", package: "random"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
